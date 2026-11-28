@@ -10,9 +10,9 @@ import GUI from 'lil-gui';
 import Stats from 'three/addons/libs/stats.module.js';
 
 // 1. PARÁMETROS DE NAVEGACIÓN Y CAMINATA
-const VELOCIDAD_CAMINAR = 1.8;    // Metros por segundo (ajustado a escala de diorama de 6m)
+const VELOCIDAD_CAMINAR = 1.8;
 const VELOCIDAD_CORRER = 3.5;
-const ALTURA_OJOS = 0.45;         // Altura proporcional al modelo escalado a 6m
+const ALTURA_OJOS = 0.45;
 const GIRO_POR_PASO = 30;
 const NOMBRE_MATERIAL_AGUA = 'M_Agua_Rio';
 
@@ -125,10 +125,8 @@ function esGolpeCaminable(golpe) {
   if (!golpe || !golpe.object) return false;
   const obj = golpe.object;
 
-  // Verificar si el nombre del objeto es agua
   if (obj.name.toLowerCase().includes('agua')) return false;
 
-  // Verificar si la cara impactada usa el material del río (M_Agua_Rio)
   if (Array.isArray(obj.material) && golpe.face) {
     const mat = obj.material[golpe.face.materialIndex];
     if (mat && mat.name === NOMBRE_MATERIAL_AGUA) return false;
@@ -152,7 +150,6 @@ function alturaSuelo(x, z) {
 }
 
 function colocarJugadorEnSueloSeguro() {
-  // Buscar un punto caminable fuera del río empezando en un lateral del terreno
   const candidatos = [
     { x: -1.5, z: 1.5 },
     { x: 1.5, z: 1.5 },
@@ -196,7 +193,7 @@ function ponerModo(nuevo) {
     orbita.enabled = true;
     orbita.update();
     textoModo.textContent = 'Vista general (Órbita)';
-    ayuda.innerHTML = 'Arrastra para girar, rueda para zoom.<br><b>C</b> caminar en primera persona · Clic en objetos para cambiar color.';
+    ayuda.innerHTML = 'Arrastra para girar, rueda para zoom.<br><b>C</b> caminar en primera persona · Pasa el cursor sobre objetos para ver su nombre.';
     mira.style.display = 'none';
   } else if (modo === 'primera') {
     orbita.enabled = false;
@@ -437,7 +434,7 @@ function girarJugador(angulo) {
   jugador.rotation.y += angulo;
 }
 
-// 13. CARGAR EL MODELO GLTF
+// 13. CARGAR EL MODELO GLTF (CONSERVANDO COLORES Y TEXTURAS ORIGINALES)
 const gltfLoader = new GLTFLoader();
 const rutaModelo = '/models/Puente_de_van_gogh_copia.glb';
 
@@ -475,7 +472,6 @@ gltfLoader.load(
     model.updateMatrixWorld(true);
     loadedModel = model;
 
-    // Registrar mallas para colisión de suelo y agua
     mallasEscena.length = 0;
     model.traverse((obj) => {
       if (obj.isMesh) mallasEscena.push(obj);
@@ -490,19 +486,7 @@ gltfLoader.load(
   }
 );
 
-// 14. INTERACCIÓN EN MODO ÓRBITA: HOVER (NOMBRE) Y CLIC (COLOR)
-function aplicarColorAleatorio(mesh) {
-  if (mesh && mesh.material) {
-    if (Array.isArray(mesh.material)) {
-      mesh.material = mesh.material.map((m) => m.clone());
-      mesh.material.forEach((m) => m.color.setHex(Math.random() * 0xffffff));
-    } else {
-      mesh.material = mesh.material.clone();
-      mesh.material.color.setHex(Math.random() * 0xffffff);
-    }
-  }
-}
-
+// 14. TOOLTIP DE NOMBRE AL PASAR EL CURSOR (SIN ALTERAR COLORES AL HACER CLIC)
 window.addEventListener('pointermove', (e) => {
   if (modo !== 'orbita' || e.target.closest('.lil-gui')) {
     tooltip.style.display = 'none';
@@ -521,25 +505,8 @@ window.addEventListener('pointermove', (e) => {
       tooltip.style.left = `${e.clientX + 14}px`;
       tooltip.style.top = `${e.clientY + 14}px`;
       tooltip.style.display = 'block';
-      document.body.style.cursor = 'pointer';
     } else {
       tooltip.style.display = 'none';
-      document.body.style.cursor = 'default';
-    }
-  }
-});
-
-window.addEventListener('pointerdown', (e) => {
-  if (modo !== 'orbita' || e.target.closest('.lil-gui') || e.target.closest('button')) return;
-
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  raycasterMouse.setFromCamera(pointer, camera);
-
-  if (loadedModel) {
-    const hits = raycasterMouse.intersectObject(loadedModel, true);
-    if (hits.length > 0) {
-      aplicarColorAleatorio(hits[0].object);
     }
   }
 });
